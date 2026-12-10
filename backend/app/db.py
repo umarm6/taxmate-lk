@@ -1,20 +1,32 @@
-"""Database connection + a per-request session dependency."""
+"""Database connection + a per-request session dependency.
+
+The tables themselves are created by Alembic migrations (see migrations/).
+"""
 from typing import Annotated
 
 from fastapi import Depends
-from sqlmodel import Session, SQLModel, create_engine
+from sqlalchemy import event
+from sqlmodel import Session, create_engine
 
 from app.config import settings
 
+is_sqlite = settings.database_url.startswith("sqlite")
 # SQLite needs this flag because FastAPI may use the connection from different threads
-connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-engine = create_engine(settings.database_url, connect_args=connect_args)
+engine = create_engine(settings.database_url,
+                       connect_args={"check_same_thread": False} if is_sqlite else {})
 
 
-def create_db_and_tables() -> None:
-    """Create any missing tables. (Alembic migrations replace this in milestone 3.)"""
-    import app.models  # noqa: F401 — importing registers every table with SQLModel
-    SQLModel.metadata.create_all(engine)
+def enable_sqlite_foreign_keys(engine_) -> None:
+    """SQLite ignores FOREIGN KEY rules (incl. ON DELETE CASCADE) unless you switch them on."""
+    @event.listens_for(engine_, "connect")
+    def _on_connect(dbapi_conn, _record):
+        cursor = dbapi_conn.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+
+if is_sqlite:
+    enable_sqlite_foreign_keys(engine)
 
 
 def get_session():

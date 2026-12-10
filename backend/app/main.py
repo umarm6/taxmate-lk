@@ -8,9 +8,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, tax
+from app.api import auth, income, tax
 from app.config import DEV_SECRET, settings
-from app.db import create_db_and_tables
 
 log = logging.getLogger("taxmate")
 
@@ -20,7 +19,7 @@ async def lifespan(app: FastAPI):
     # Runs once at startup (before the first request)
     if settings.secret_key == DEV_SECRET:
         log.warning("⚠️  Using the development SECRET_KEY — set SECRET_KEY in .env!")
-    create_db_and_tables()
+    # Tables are now created by Alembic migrations:  uv run alembic upgrade head
     yield
     # Code after `yield` runs at shutdown (nothing to clean up yet)
 
@@ -28,7 +27,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="TaxMate LK API",
     description="AI tax helper for Sri Lankan freelancers. Estimates only — not tax advice.",
-    version="0.2.0",
+    version="0.3.0",
     lifespan=lifespan,
 )
 
@@ -49,3 +48,4 @@ def health():
 
 app.include_router(tax.router)
 app.include_router(auth.router)
+app.include_router(income.router)
