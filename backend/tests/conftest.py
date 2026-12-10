@@ -4,7 +4,7 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine
 
 import app.models  # noqa: F401  (registers tables)
-from app.db import enable_sqlite_foreign_keys, get_session
+from app.db import enable_sqlite_foreign_keys, get_session, get_session_factory
 from app.main import app
 
 
@@ -21,6 +21,7 @@ def client():
             yield session
 
     app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[get_session_factory] = lambda: (lambda: Session(engine))
     yield TestClient(app)
     app.dependency_overrides.clear()
 

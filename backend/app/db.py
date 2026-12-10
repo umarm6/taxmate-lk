@@ -2,7 +2,7 @@
 
 The tables themselves are created by Alembic migrations (see migrations/).
 """
-from typing import Annotated
+from typing import Annotated, Callable
 
 from fastapi import Depends
 from sqlalchemy import event
@@ -37,3 +37,13 @@ def get_session():
 
 # Shortcut type: write `session: SessionDep` in any endpoint to get a session
 SessionDep = Annotated[Session, Depends(get_session)]
+
+
+# ─── Session factory (for code that runs OUTSIDE a single request scope) ───
+# The chat stream and the AI tools open their own short sessions. Making the
+# factory a dependency lets tests point it at the in-memory test database.
+SessionFactory = Callable[[], Session]
+
+
+def get_session_factory() -> SessionFactory:
+    return lambda: Session(engine)

@@ -8,6 +8,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from sqlmodel import Session, col, func, select
 
+from app.expenses.service import total_for_year as expenses_for_year
 from app.income.schemas import IncomeCreate, IncomeUpdate
 from app.models.income import Income
 from app.models.user import utc_now
@@ -98,14 +99,18 @@ def summarize(session: Session, user_id: int, year: str, today: date) -> dict:
             other += r.amount_lkr                     # taxed at normal rates
 
     total = foreign_remitted + other
+    expenses = expenses_for_year(session, user_id, year)
     elapsed = months_elapsed(year, today)
-    # Projection: income so far ÷ months that have started × 12.
+    # Projection: so far ÷ months that have started × 12.
     # (Dividing by ALL started months, not only months with income, avoids over-optimism.)
     scale = 12 / elapsed if elapsed else 1
     proj_foreign, proj_other = int(foreign_remitted * scale), int(other * scale)
+    proj_expenses = int(expenses * scale)
 
-    so_far = calculate_tax(foreign_income_lkr=foreign_remitted, local_income_lkr=other, year=year)
-    projected = calculate_tax(foreign_income_lkr=proj_foreign, local_income_lkr=proj_other, year=year)
+    so_far = calculate_tax(foreign_income_lkr=foreign_remitted, local_income_lkr=other,
+                           expenses_lkr=expenses, year=year)
+    projected = calculate_tax(foreign_income_lkr=proj_foreign, local_income_lkr=proj_other,
+                              expenses_lkr=proj_expenses, year=year)
     schedule = payment_schedule(projected["total_tax"], year)
     upcoming = [i for i in schedule["instalments"] if date.fromisoformat(i["due"]) >= today]
 
@@ -115,6 +120,7 @@ def summarize(session: Session, user_id: int, year: str, today: date) -> dict:
         "total_lkr": total,
         "foreign_remitted_lkr": foreign_remitted,
         "other_lkr": other,
+        "expenses_lkr": expenses,
         "by_month": [{"month": m, "amount_lkr": v} for m, v in by_month.items()],
         "by_client": sorted(by_client.values(), key=lambda c: -c["amount_lkr"]),
         "months_elapsed": elapsed,
@@ -124,5 +130,5 @@ def summarize(session: Session, user_id: int, year: str, today: date) -> dict:
         "effective_rate_pct": projected["effective_rate_pct"],
         "next_instalment": upcoming[0] if upcoming else None,
         "return_due": schedule["return_due"],
-        "note": "Estimate only — expenses not included yet. Confirm with the IRD or a tax adviser.",
+        "note": "Estimate only — expenses are deducted from freelance income. Confirm with the IRD or a tax adviser.",
     }

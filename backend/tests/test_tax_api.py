@@ -6,7 +6,7 @@ client = TestClient(app)
 
 
 def test_health():
-    assert client.get("/api/health").json() == {"status": "ok"}
+    assert client.get("/api/health").json()["status"] == "ok"
 
 def test_estimate():
     r = client.post("/api/tax/estimate", json={"foreign_income_lkr": 3_600_000})

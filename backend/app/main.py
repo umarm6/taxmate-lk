@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, income, tax
+from app.api import auth, chat, expenses, income, invoices, tax
 from app.config import DEV_SECRET, settings
 
 log = logging.getLogger("taxmate")
@@ -27,7 +27,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="TaxMate LK API",
     description="AI tax helper for Sri Lankan freelancers. Estimates only — not tax advice.",
-    version="0.3.0",
+    version="1.0.0",
     lifespan=lifespan,
 )
 
@@ -43,9 +43,12 @@ app.add_middleware(
 
 @app.get("/api/health", tags=["system"])
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "ai_configured": settings.ai_configured}
 
 
 app.include_router(tax.router)
 app.include_router(auth.router)
 app.include_router(income.router)
+app.include_router(expenses.router)
+app.include_router(invoices.router)
+app.include_router(chat.router)

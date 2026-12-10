@@ -11,10 +11,26 @@ DEV_SECRET = "dev-only-insecure-secret-change-me-in-env"   # 32+ bytes, like a r
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    # ─── Core ────────────────────────────────────────────────────────
     database_url: str = "sqlite:///./taxmate.db"
     secret_key: str = DEV_SECRET           # MUST be overridden in .env for real use
-    access_token_expire_minutes: int = 60
+    access_token_expire_minutes: int = 60 * 24
     cors_origins: list[str] = ["http://localhost:5173"]   # the Vite dev server
+
+    # ─── AI via OpenRouter (OpenAI-compatible API) ───────────────────
+    openrouter_api_key: str = ""
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    model_chat: str = "openai/gpt-4o-mini"         # router + agents (needs tools + structured output)
+    model_vision: str = "openai/gpt-4o"            # invoice photos (needs image input)
+    model_embed: str = "openai/text-embedding-3-small"
+
+    # ─── Uploads ─────────────────────────────────────────────────────
+    upload_dir: str = "uploads"
+    max_upload_mb: int = 5
+
+    @property
+    def ai_configured(self) -> bool:
+        return bool(self.openrouter_api_key)
 
 
 settings = Settings()

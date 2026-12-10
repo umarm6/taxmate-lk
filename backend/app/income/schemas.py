@@ -104,6 +104,7 @@ class IncomeSummary(BaseModel):
     total_lkr: int
     foreign_remitted_lkr: int    # qualifies for 6% / 15%
     other_lkr: int               # local, or foreign not remitted → normal rates
+    expenses_lkr: int            # deducted from freelance income
     by_month: list[MonthTotal]   # always 12 months, April → March
     by_client: list[ClientTotal]
     months_elapsed: int
