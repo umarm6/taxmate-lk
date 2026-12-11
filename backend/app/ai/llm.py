@@ -33,6 +33,7 @@ def openrouter_model(kind: ModelKind = "chat") -> BaseChatModel:
         base_url=settings.openrouter_base_url,
         api_key=settings.openrouter_api_key,
         temperature=0,                            # tax answers should be predictable
+        max_tokens=settings.model_max_tokens,     # keeps each call cheap; see config.py
         timeout=60,
         max_retries=2,
         default_headers={"X-Title": "TaxMate LK"},  # optional: shows your app name on openrouter.ai
@@ -47,6 +48,19 @@ def openrouter_embed(texts: list[str]) -> list[list[float]]:
                            api_key=settings.openrouter_api_key,
                            check_embedding_ctx_length=False)   # send plain text, not OpenAI token ids
     return emb.embed_documents(texts)
+
+
+def friendly_ai_error(e: Exception) -> str:
+    """Turn a model-provider exception into a message a user can act on."""
+    text = str(e)
+    if "402" in text or "more credits" in text:
+        return ("Not enough OpenRouter credit for this request. Add credit at "
+                "openrouter.ai/settings/credits, or lower MODEL_MAX_TOKENS in backend/.env.")
+    if "401" in text or "No auth credentials" in text or "User not found" in text:
+        return "OpenRouter rejected the API key. Check OPENROUTER_API_KEY in backend/.env."
+    if "429" in text:
+        return "OpenRouter is rate-limiting this model. Wait a minute and try again."
+    return f"{type(e).__name__}: {e}"
 
 
 # ─── FastAPI dependencies (overridden in tests) ──────────────────────

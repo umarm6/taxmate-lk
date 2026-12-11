@@ -5,6 +5,7 @@ until the user reviews and confirms them.
 """
 import uuid
 from pathlib import Path
+from app.ai.llm import friendly_ai_error
 
 from sqlmodel import Session, col, select
 
@@ -43,7 +44,7 @@ def create_from_upload(session: Session, user_id: int, filename: str, content_ty
         invoice.raw = result.model_dump(mode="json")
     except Exception as e:  # noqa: BLE001 — keep the upload, show the error to the user
         invoice.status = "failed"
-        invoice.error = f"{type(e).__name__}: {e}"[:500]
+        invoice.error = friendly_ai_error(e)[:500]
     session.add(invoice)
     session.commit()
     session.refresh(invoice)

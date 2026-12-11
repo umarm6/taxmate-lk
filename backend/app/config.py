@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     model_chat: str = "openai/gpt-4o-mini"         # router + agents (needs tools + structured output)
     model_vision: str = "openai/gpt-4o"            # invoice photos (needs image input)
     model_embed: str = "openai/text-embedding-3-small"
+    # Cap on tokens per reply. Without it OpenRouter reserves the model's maximum
+    # (16,384 for gpt-4o) and refuses the call when your credit can't cover that.
+    model_max_tokens: int = 1024
 
     # ─── Uploads ─────────────────────────────────────────────────────
     upload_dir: str = "uploads"              # in production: a persistent volume, e.g. /data/uploads

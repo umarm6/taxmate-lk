@@ -117,3 +117,16 @@ def test_tool_validation_errors_go_back_to_the_model(client, make_user):
     bad = tools["record_income"].invoke({"received_on": "2026-06-01", "client": "X",
                                          "amount": 10, "currency": "XYZ"})
     assert bad["saved"] is False and "currency" in bad["error"].lower()
+
+
+def test_models_cap_max_tokens(monkeypatch):
+    from app.ai import llm
+    from app.config import settings
+    monkeypatch.setattr(settings, "openrouter_api_key", "sk-test")
+    assert llm.openrouter_model("vision").max_tokens == settings.model_max_tokens
+
+
+def test_credit_error_is_explained():
+    from app.ai.llm import friendly_ai_error
+    err = Exception("Error code: 402 - This request requires more credits, or fewer max_tokens.")
+    assert "OpenRouter credit" in friendly_ai_error(err)

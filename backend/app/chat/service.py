@@ -20,7 +20,7 @@ from sqlmodel import Session, col, select
 
 from app.ai.graph import AGENTS, build_graph
 from app.ai.knowledge import KnowledgeBase
-from app.ai.llm import ModelFactory
+from app.ai.llm import ModelFactory, friendly_ai_error
 from app.ai.tools import build_tools
 from app.db import SessionFactory
 from app.models.chat import ChatMessage, Conversation
@@ -120,7 +120,7 @@ def stream_reply(*, conversation_id: int, user_id: int, content: str,
                     else:
                         final_text = msg.content if isinstance(msg.content, str) else str(msg.content)
     except Exception as e:  # noqa: BLE001 — report any failure to the UI instead of a broken stream
-        yield _sse({"type": "error", "detail": f"{type(e).__name__}: {e}"})
+        yield _sse({"type": "error", "detail": friendly_ai_error(e)})
         return
 
     # Models that don't stream tokens: send the whole answer at once
