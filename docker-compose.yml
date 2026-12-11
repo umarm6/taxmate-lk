@@ -1,0 +1,51 @@
+# TaxMate LK on your own server: app + Postgres + Caddy (automatic HTTPS).
+#   1. cp .env.server.example .env   and fill it in
+#   2. docker compose up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      DATABASE_URL: postgresql://taxmate:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/taxmate
+      PORT: "8000"
+    volumes:
+      - uploads:/data            # invoice photos survive rebuilds
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: taxmate
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: taxmate
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taxmate"]
+      interval: 5s
+      retries: 10
+    # No "ports:" — the database is only reachable from the app, never the internet.
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data         # HTTPS certificates
+    depends_on:
+      - app
+
+volumes:
+  uploads:
+  pgdata:
+  caddy_data:
