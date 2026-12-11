@@ -35,10 +35,14 @@ export function ChatPage() {
   const bottom = useRef<HTMLDivElement>(null)
   const abort = useRef<AbortController | null>(null)
 
-  // Open the most recent conversation by default
+  // Open the most recent conversation once, when the page first loads.
+  // (Only once: otherwise "New chat" sets activeId to null and this would reopen the old chat.)
+  const autoOpened = useRef(false)
   useEffect(() => {
-    if (activeId === null && conversations.data?.length) setActiveId(conversations.data[0].id)
-  }, [conversations.data, activeId])
+    if (autoOpened.current || !conversations.data) return
+    autoOpened.current = true
+    if (conversations.data.length) setActiveId(conversations.data[0].id)
+  }, [conversations.data])
 
   // Keep the newest message in view
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: 'smooth' }) },
@@ -94,7 +98,12 @@ export function ChatPage() {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(input) }   // Shift+Enter = new line
   }
 
-  const newChat = () => { abort.current?.abort(); setActiveId(null) }
+  const newChat = () => {
+    abort.current?.abort()
+    setActiveId(null)
+    setError(null)
+    setInput('')
+  }
   const history = activeId === null ? [] : messages.data ?? []
   const empty = !history.length && !pendingUser
 
@@ -121,6 +130,12 @@ export function ChatPage() {
 
       {/* Messages + input */}
       <section className="flex min-w-0 flex-1 flex-col rounded-2xl border border-ink-100 bg-paper">
+        {/* Phones: the sidebar is hidden, so offer "New chat" here */}
+        {activeId !== null && (
+          <div className="flex justify-end border-b border-ink-100 p-2 lg:hidden">
+            <Button variant="secondary" onClick={newChat}><MessageSquarePlus className="size-4" /> New chat</Button>
+          </div>
+        )}
         <div className="flex-1 space-y-5 overflow-y-auto p-4 md:p-6" aria-live="polite">
           {empty && (
             <div className="mx-auto max-w-lg pt-8 text-center">
@@ -153,7 +168,7 @@ export function ChatPage() {
           <div className="flex items-end gap-2">
             <textarea
               value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={onKeyDown}
-              rows={1} placeholder="Ask about your tax… (Enter to send)" aria-label="Message"
+              rows={1} placeholder="Ask about your tax…" aria-label="Message"
               className="max-h-40 min-h-[44px] flex-1 resize-none rounded-xl border border-ink-300 px-3 py-2.5 text-[15px] focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-100"
             />
             <Button type="submit" className="h-11" loading={busy} disabled={!input.trim()} aria-label="Send">
