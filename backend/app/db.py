@@ -12,8 +12,13 @@ from app.config import settings
 
 is_sqlite = settings.database_url.startswith("sqlite")
 # SQLite needs this flag because FastAPI may use the connection from different threads
-engine = create_engine(settings.database_url,
-                       connect_args={"check_same_thread": False} if is_sqlite else {})
+engine = create_engine(
+    settings.database_url,
+    connect_args={"check_same_thread": False} if is_sqlite else {},
+    # Postgres: test each pooled connection before use. Serverless databases like Neon
+    # close idle connections, and this reconnects instead of failing the request.
+    pool_pre_ping=not is_sqlite,
+)
 
 
 def enable_sqlite_foreign_keys(engine_) -> None:

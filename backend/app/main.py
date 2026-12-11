@@ -4,9 +4,12 @@ Run with:  uv run uvicorn app.main:app --reload   → http://localhost:8000/docs
 """
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api import auth, chat, expenses, income, invoices, tax
 from app.config import DEV_SECRET, settings
@@ -52,3 +55,20 @@ app.include_router(income.router)
 app.include_router(expenses.router)
 app.include_router(invoices.router)
 app.include_router(chat.router)
+
+
+# ─── Production: serve the built React app from the same server ──────
+# One URL for everything: /api/* is the API, every other path is the React app.
+# (In development Vite serves the frontend instead, so this folder doesn't exist.)
+STATIC = Path(settings.static_dir)
+if (STATIC / "index.html").exists():
+    app.mount("/assets", StaticFiles(directory=STATIC / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        if path.startswith("api/"):                      # unknown API route → real 404
+            raise HTTPException(status_code=404, detail="Not found")
+        file = (STATIC / path).resolve()
+        if path and file.is_file() and STATIC.resolve() in file.parents:
+            return FileResponse(file)                    # favicon.svg etc.
+        return FileResponse(STATIC / "index.html")       # React Router handles the URL

@@ -29,7 +29,10 @@ npm install
 npm run dev                       # open http://localhost:5173
 ```
 
+## Deploy
+One Docker image serves the API and the built React app. See the Dockerfile and `railway.toml`; step-by-step guide: Railway + Neon Postgres.
+
 ## Tests
 ```bash
-cd backend && uv run pytest       # 52 tests, no API calls (fake AI)
+cd backend && uv run pytest       # 55 tests, no API calls (fake AI)
 ```
