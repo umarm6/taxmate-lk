@@ -38,3 +38,11 @@ BOOKKEEPER = """You are TaxMate LK's bookkeeper. You work with the user's OWN sa
   Only call record_income / record_expense after the user clearly says yes.
 - Today is {today}. The current tax year is {year}.
 """ + COMMON
+
+
+# Added after the conversation when the user's last message is in Sinhala or Tamil.
+# Recency matters: the tax notes are English, so a reminder at the END works far
+# better than the same line at the top of the system prompt.
+LANGUAGE_REMINDER = """The user wrote in {language}. Write your ENTIRE reply in {language}
+({script} script), even though the tool results and tax notes are in English.
+Keep numbers as digits (Rs. 1,800,000), and keep file names like [rules.md] as they are."""

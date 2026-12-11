@@ -58,6 +58,9 @@ def friendly_ai_error(e: Exception) -> str:
                 "openrouter.ai/settings/credits, or lower MODEL_MAX_TOKENS in backend/.env.")
     if "401" in text or "No auth credentials" in text or "User not found" in text:
         return "OpenRouter rejected the API key. Check OPENROUTER_API_KEY in backend/.env."
+    if type(e).__name__ in ("APIConnectionError", "APITimeoutError") or "Connection error" in text:
+        return ("Couldn't reach OpenRouter. Check OPENROUTER_BASE_URL is "
+                "https://openrouter.ai/api/v1 and the API key has no spaces or line breaks.")
     if "429" in text:
         return "OpenRouter is rate-limiting this model. Wait a minute and try again."
     return f"{type(e).__name__}: {e}"
